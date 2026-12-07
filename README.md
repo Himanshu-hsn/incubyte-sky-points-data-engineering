@@ -17,8 +17,8 @@ The assessment PDF also describes a pipe-delimited H/D member feed and a JSON re
 4. includes clearly labelled synthetic fixtures for testing H/D, redemption, and cross-country movement;
 5. does not claim that synthetic fixtures are production source data.
 
-## Architecture
 
+## Architecture
 ```text
 Three supplied CSV extracts ──> Snowflake RAW.MEMBER_LANDING
                                   │
@@ -32,8 +32,12 @@ PDF-defined H/D feed ────────────┤  (parser + staged H
                                   │
                   TARGET.MEMBER_BY_COUNTRY
                                   │
-                  country-specific secure views
-
+             ┌────────────────────┼────────────────────┐
+             │                    │                    │
+        MEMBER_IND_TARGET   MEMBER_USA_TARGET   MEMBER_AUS_TARGET
+             │                    │                    │
+        MEMBER_PHIL_TARGET  MEMBER_CAN_TARGET
+       
 PDF-defined partner JSON ──> RAW.REDEMPTION_LANDING
                                   │
                             STAGING.REDEMPTION
@@ -41,6 +45,9 @@ PDF-defined partner JSON ──> RAW.REDEMPTION_LANDING
                   TARGET.REDEMPTION_TRANSACTION
                                   │
                        join to member profile
+```
+
+The canonical `TARGET.MEMBER_BY_COUNTRY` table maintains the latest valid member record and current country assignment. Five physical country-specific target tables are refreshed from this canonical table.
 ```
 
 ### Important modelling decisions and assumptions
@@ -115,15 +122,27 @@ docs/                        # assessment PDF and design notes
    - `usa.csv` (original: `USA(in).csv`)
    - `aus.csv` (original: `AUS(Sheet1).csv`)
 6. Run `sql/01_load_supplied_csvs.sql`.
-7. When an actual H/D feed is provided, convert it to JSONL and bulk-load it:
+
+7. Process the supplied H/D assessment fixture:
+
    ```bash
-   python -m pip install -e .
-   python -m sky_points.cli hd-to-jsonl --file <daily_feed.txt> --output build/hd_members.jsonl
+   python -m sky_points.cli hd-to-jsonl --file data/fixtures/hd_sample.txt --output build/hd_members.jsonl
    ```
-   Upload the JSONL file under `@SKYPOINTS_DB.RAW.INGEST_STAGE/hd/`, then run `sql/01b_load_hd_feed.sql`.
-8. When an actual partner redemption JSON feed is provided, upload it under `@SKYPOINTS_DB.RAW.INGEST_STAGE/redemptions/` and run `sql/01c_load_redemptions.sql`.
-9. Run `sql/02_stage_and_validate.sql`, `sql/03_member_targets.sql`, `sql/04_redemptions.sql`, and `sql/05_quality_checks.sql` in order.
+
+   Upload `build/hd_members.jsonl` to `@SKYPOINTS_DB.RAW.INGEST_STAGE/hd/`, then run `sql/01b_load_hd_feed.sql`.
+
+8. Load the supplied redemption assessment fixture:
+
+   Upload `data/fixtures/redemptions_sample.json` to `@SKYPOINTS_DB.RAW.INGEST_STAGE/redemptions/`, then run `sql/01c_load_redemptions.sql`.
+
+9. Run the following SQL scripts in order:
+   - `sql/02_stage_and_validate.sql`
+   - `sql/03_member_targets.sql`
+   - `sql/04_redemptions.sql`
+   - `sql/05_quality_checks.sql`
+
 10. Run `sql/06_integration_test.sql`. Expected result: zero failing rows.
+
 11. Run local tests:
    ```bash
    PYTHONPATH=src pytest -q
@@ -174,7 +193,6 @@ Only make commits for work actually completed. Do not manufacture timestamps, au
 - The actual H/D daily feed and actual partner JSON file were not provided; those paths are implemented against the PDF examples and synthetic test fixtures.
 - The assessment does not define an authoritative update timestamp. The fallback ordering is documented and must be confirmed.
 - The CSV extracts do not contain a shared global identifier; country-qualified keys are used to avoid false cross-country merges.
-- The assessment does not specify whether country-specific targets should physically be separate tables or logical views. The canonical country-partitioned target table plus views avoids duplicated business logic and scales to additional countries.
 
 ### Country-Specific Target Tables
 
