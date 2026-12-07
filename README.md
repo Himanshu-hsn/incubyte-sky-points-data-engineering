@@ -175,3 +175,22 @@ Only make commits for work actually completed. Do not manufacture timestamps, au
 - The assessment does not define an authoritative update timestamp. The fallback ordering is documented and must be confirmed.
 - The CSV extracts do not contain a shared global identifier; country-qualified keys are used to avoid false cross-country merges.
 - The assessment does not specify whether country-specific targets should physically be separate tables or logical views. The canonical country-partitioned target table plus views avoids duplicated business logic and scales to additional countries.
+
+### Country-Specific Target Tables
+
+The canonical table `TARGET.MEMBER_BY_COUNTRY` maintains
+the latest valid member record and current country assignment.
+
+Five physical country-specific target tables are maintained:
+
+- MEMBER_IND_TARGET
+- MEMBER_USA_TARGET
+- MEMBER_AUS_TARGET
+- MEMBER_PHIL_TARGET
+- MEMBER_CAN_TARGET
+
+Each table is refreshed from the canonical target after
+the latest-member selection and country-routing process.
+
+This architecture separates canonical member identity
+management from country-specific downstream consumption.
