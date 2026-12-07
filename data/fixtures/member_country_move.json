@@ -1,0 +1,17 @@
+{
+  "description": "SYNTHETIC TEST FIXTURE ONLY: same global member moves from IND to AUS",
+  "records": [
+    {
+      "member_key": "GLOBAL-223457",
+      "member_id": "223457",
+      "country_code": "IND",
+      "record_effective_ts": "2024-01-01T00:00:00"
+    },
+    {
+      "member_key": "GLOBAL-223457",
+      "member_id": "223457",
+      "country_code": "AUS",
+      "record_effective_ts": "2024-03-01T00:00:00"
+    }
+  ]
+}
